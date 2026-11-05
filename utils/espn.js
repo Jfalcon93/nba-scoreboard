@@ -28,12 +28,12 @@ export const getClock = (status) => {
 };
 
 // Site background is black, so prefer the dark-mode logo. The scoreboard
-// gives team.logoDark; the game summary gives a list of logos tagged by rel.
+// gives team.logoDark; the game summary and standings give a list of logos
+// tagged by rel, and standings only has the dark scoreboard logo.
 export const getLogo = (team) => {
   if (team.logoDark || team.logo) return team.logoDark ?? team.logo;
   const logos = team.logos ?? [];
-  const dark = logos.find(
-    (l) => l.rel.includes("dark") && !l.rel.includes("scoreboard")
-  );
-  return (dark ?? logos[0])?.href;
+  const dark = logos.filter((l) => l.rel.includes("dark"));
+  const logo = dark.find((l) => !l.rel.includes("scoreboard")) ?? dark[0];
+  return (logo ?? logos[0])?.href;
 };

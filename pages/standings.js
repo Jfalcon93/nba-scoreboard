@@ -1,85 +1,114 @@
+import { useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
-import { useState, useEffect } from "react";
-import axios from "axios";
-import { getDisplayDate } from "../utils/date";
-import LeagueStandings from "../components/standings/leagueStandings";
-import ConferenceStandings from "../components/standings/conferenceStandings";
+import StandingsTable from "../components/standings/StandingsTable";
+import useAutoRefresh from "../utils/useAutoRefresh";
+
+// Standings only move when a game ends, so load once and catch up when the
+// tab is opened again
+const keepRefreshing = () => false;
+
+// Seeds 1-6 make the playoffs, 7-10 go to the play-in, the rest are out
+const conferenceGroups = (teams) => [
+  { label: "Playoffs", teams: teams.slice(0, 6) },
+  { label: "Play-in", teams: teams.slice(6, 10) },
+  { label: "Lottery", teams: teams.slice(10), dim: true },
+];
+
+const Conference = ({ title, teams }) => {
+  return (
+    <section className="mt-10">
+      <h2 className="text-xl font-medium">{title}</h2>
+      <StandingsTable
+        caption={`${title} standings`}
+        groups={conferenceGroups(teams)}
+      />
+    </section>
+  );
+};
 
 const Standings = () => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [view, setView] = useState("league");
+  const { data, loading } = useAutoRefresh("/api/standings", keepRefreshing);
+  const [view, setView] = useState("conference");
 
-  useEffect(() => {
-    axios
-      .get("/api/standings")
-      .then((response) => setData(response.data))
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const tabClass = (target) =>
-    `mr-4 text-indigo-500 hover:text-white ${
-      view === target ? "underline decoration-2" : ""
+  const toggleClass = (target) =>
+    `min-h-[44px] px-3 text-[15px] text-indigo-400 transition duration-300 ease-in-out hover:text-white ${
+      view === target ? "underline decoration-2 underline-offset-4" : ""
     }`;
 
   let content;
   if (loading) {
-    content = <div>...loading</div>;
-  } else if (error) {
-    content = <div> Unable to load standings. Try again later. </div>;
-  } else if (view === "league") {
-    content = <LeagueStandings teams={data.league} />;
-  } else {
+    content = <p className="mt-10">...loading</p>;
+  } else if (!data) {
+    content = <p className="mt-10">Unable to load standings. Try again later.</p>;
+  } else if (view === "conference") {
     content = (
       <>
-        <h3 className="mt-4 text-gray-400">Eastern Conference</h3>
-        <ConferenceStandings teams={data.east} />
-        <h3 className="text-gray-400">Western Conference</h3>
-        <ConferenceStandings teams={data.west} />
+        <Conference title="Eastern Conference" teams={data.east} />
+        <Conference title="Western Conference" teams={data.west} />
+        <p className="mt-6 text-[13px] text-zinc-400">
+          Ranked by win percentage. Ties don&apos;t use the NBA&apos;s
+          tiebreakers, so seeds can differ from the official standings.
+        </p>
       </>
+    );
+  } else {
+    content = (
+      <section className="mt-10">
+        <StandingsTable
+          caption="League standings"
+          groups={[{ teams: data.league }]}
+        />
+      </section>
     );
   }
 
   return (
-    <div className="px-4 md:px-16 lg:px-32 2xl:px-96 flex flex-col font-sans text-white bg-black">
+    <div className="min-h-screen font-sans text-white bg-black">
       <Head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>NBA Games</title>
+        <title>NBA Standings</title>
       </Head>
-      <Navbar />
-      <div className="flex flex-col my-7">
-        <h3 className="text-2xl md:text-3xl">NBA Standings</h3>
-        <h3 className="mt-2 mb-7 text-gray-400">{getDisplayDate()}</h3>
-        <ul className="flex flex-row mb-4">
-          <li>
+      <div className="max-w-[1040px] mx-auto px-4 sm:px-8 lg:px-12 pb-24">
+        <Navbar />
+        <Link
+          href="/"
+          className="inline-flex items-center min-h-[44px] mt-8 text-[15px] text-indigo-400 transition duration-300 ease-in-out hover:text-white"
+        >
+          [ ← scores ]
+        </Link>
+        <header className="flex flex-wrap justify-between items-end gap-4 mt-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-[32px] font-medium tracking-tight">
+              NBA Standings
+            </h1>
+            <p className="min-h-[22px] text-[15px] text-zinc-300">
+              {data && `${data.season} season`}
+            </p>
+          </div>
+          <div className="flex -mx-3">
             <button
-              className={tabClass("conference")}
+              type="button"
+              aria-pressed={view === "conference"}
               onClick={() => setView("conference")}
+              className={toggleClass("conference")}
             >
-              [ Conference ]
+              [ conference ]
             </button>
-          </li>
-          <li>
             <button
-              className={tabClass("league")}
+              type="button"
+              aria-pressed={view === "league"}
               onClick={() => setView("league")}
+              className={toggleClass("league")}
             >
-              [ League ]
+              [ league ]
             </button>
-          </li>
-        </ul>
+          </div>
+        </header>
         {content}
       </div>
-      <h3 className="pb-16 pt-8">
-        <Link href="/" className="w-full text-indigo-300 hover:text-white">
-          [ home ]
-        </Link>
-      </h3>
     </div>
   );
 };

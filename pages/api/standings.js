@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getLogo } from "../../utils/espn";
 
 const STANDINGS_URL =
   "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings";
@@ -12,6 +13,7 @@ const formatTeam = (entry) => {
     teamId: entry.team.id,
     tricode: entry.team.abbreviation,
     name: entry.team.name,
+    logo: getLogo(entry.team),
     wins,
     losses,
     winPct: getStat(entry, "winpercent").displayValue,
@@ -59,6 +61,7 @@ export default async function handler(req, res) {
     const east = getConference("East");
     const west = getConference("West");
     res.status(200).json({
+      season: response.data.children[0].standings.seasonDisplayName,
       east: rankTeams(east),
       west: rankTeams(west),
       league: rankTeams([...east, ...west]),

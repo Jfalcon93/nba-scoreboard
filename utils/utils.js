@@ -37,3 +37,15 @@ export const shiftDate = (isoDate, days) => {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10).replaceAll("-", "");
 };
+
+// ESPN numbers the 30 NBA teams 1-30; All-Star and exhibition teams get
+// other ids and have no team page
+export const isNbaTeam = (id) =>
+  /^\d+$/.test(id) && Number(id) >= 1 && Number(id) <= 30;
+
+// 1 -> "1st", 12 -> "12th", 23 -> "23rd"
+export const ordinal = (n) => {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th";
+  return `${n}${suffix}`;
+};

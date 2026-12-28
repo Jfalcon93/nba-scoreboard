@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Streak from "../Streak";
+import TeamLink from "../TeamLink";
 
 const COLUMNS = ["W", "L", "PCT", "GB", "STRK", "L10", "HOME", "AWAY"];
 
@@ -7,18 +9,6 @@ const columnWidth = (col) =>
   col === "W" || col === "L" ? "w-9 lg:w-16" : "w-12 lg:w-[72px]";
 
 const stickyCell = "sticky left-0 bg-black";
-
-const formatStreak = (streak) => {
-  if (streak > 0) return `W${streak}`;
-  if (streak < 0) return `L${-streak}`;
-  return "-";
-};
-
-const streakColor = (streak) => {
-  if (streak > 0) return "text-emerald-400";
-  if (streak < 0) return "text-red-400";
-  return "text-zinc-400";
-};
 
 const GroupRow = ({ label }) => (
   <tr>
@@ -39,12 +29,16 @@ const TeamRow = ({ team, dim }) => {
   const stat = `text-right ${dim ? "text-zinc-400" : "text-zinc-300"}`;
 
   return (
-    <tr className="border-b border-zinc-900">
+    <tr className="group border-b border-zinc-900">
       <th
         scope="row"
         className={`${stickyCell} py-2 pr-2 text-left font-normal whitespace-nowrap`}
       >
-        <span className="flex items-center gap-3">
+        <TeamLink
+          teamId={team.teamId}
+          underline={false}
+          className="flex items-center gap-3"
+        >
           <span className="w-5 flex-none text-right text-xs text-zinc-400">
             {team.rank}
           </span>
@@ -58,17 +52,21 @@ const TeamRow = ({ team, dim }) => {
           <span className={`w-11 flex-none text-[15px] ${record}`}>
             {team.tricode}
           </span>
-          <span className={`sr-only sm:not-sr-only ${dim ? "text-zinc-400" : "text-zinc-300"}`}>
+          <span
+            className={`sr-only sm:not-sr-only underline-offset-4 group-hover:underline ${
+              dim ? "text-zinc-400" : "text-zinc-300"
+            }`}
+          >
             {team.name}
           </span>
-        </span>
+        </TeamLink>
       </th>
       <td className={`text-right ${record}`}>{team.wins}</td>
       <td className={`text-right ${record}`}>{team.losses}</td>
       <td className={stat}>{team.winPct}</td>
       <td className={stat}>{team.gamesBehind}</td>
-      <td className={`text-right ${streakColor(team.streak)}`}>
-        {formatStreak(team.streak)}
+      <td className="text-right">
+        <Streak value={team.streak} />
       </td>
       <td className={stat}>{team.lastTen}</td>
       <td className={stat}>{team.home}</td>

@@ -1,8 +1,6 @@
-import axios from "axios";
+import { sendCached } from "../../utils/cache";
 import { getLogo } from "../../utils/espn";
-
-const STANDINGS_URL =
-  "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings";
+import { STANDINGS_API, espnGet } from "../../utils/espnApi";
 
 const getStat = (entry, type) => entry.stats.find((s) => s.type === type);
 
@@ -51,21 +49,25 @@ const rankTeams = (teams) => {
   }));
 };
 
+const loadStandings = async () => {
+  const data = await espnGet(STANDINGS_API);
+  const getConference = (abbreviation) =>
+    data.children
+      .find((c) => c.abbreviation === abbreviation)
+      .standings.entries.map(formatTeam);
+  const east = getConference("East");
+  const west = getConference("West");
+  return {
+    season: data.children[0].standings.seasonDisplayName,
+    east: rankTeams(east),
+    west: rankTeams(west),
+    league: rankTeams([...east, ...west]),
+  };
+};
+
 export default async function handler(req, res) {
   try {
-    const response = await axios.get(STANDINGS_URL);
-    const getConference = (abbreviation) =>
-      response.data.children
-        .find((c) => c.abbreviation === abbreviation)
-        .standings.entries.map(formatTeam);
-    const east = getConference("East");
-    const west = getConference("West");
-    res.status(200).json({
-      season: response.data.children[0].standings.seasonDisplayName,
-      east: rankTeams(east),
-      west: rankTeams(west),
-      league: rankTeams([...east, ...west]),
-    });
+    await sendCached(res, "standings", 120, loadStandings);
   } catch (error) {
     console.log(error.message);
     res.status(502).json({ error: "Unable to load standings" });

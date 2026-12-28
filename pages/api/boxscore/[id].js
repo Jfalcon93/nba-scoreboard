@@ -1,13 +1,12 @@
-import axios from "axios";
+import { sendCached } from "../../../utils/cache";
 import {
   getGameStatus,
   getStatusText,
   getClock,
   getLogo,
+  getStartTime,
 } from "../../../utils/espn";
-
-const SUMMARY_URL =
-  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary";
+import { SITE_API, espnGet } from "../../../utils/espnApi";
 
 const LEADER_CATEGORIES = ["points", "rebounds", "assists"];
 
@@ -119,6 +118,7 @@ const formatBoxscore = (summary) => {
     gameStatus,
     gameStatusText: getStatusText(status, competition.date),
     gameDate: formatGameDate(competition.date),
+    startTime: getStartTime(status, competition.date),
     period: status.period ?? 0,
     clock: getClock(status),
     venue: summary.gameInfo?.venue?.fullName ?? "",
@@ -138,17 +138,17 @@ const formatBoxscore = (summary) => {
 
 export default async function handler(req, res) {
   // ESPN game ids are numeric; anything else can't be a game
-  if (!/^\d+$/.test(req.query.id)) {
+  const { id } = req.query;
+  if (!/^\d+$/.test(id)) {
     return res.status(404).json({ error: "Game not found" });
   }
   try {
-    const response = await axios.get(SUMMARY_URL, {
-      params: { event: req.query.id },
-    });
-    res.status(200).json(formatBoxscore(response.data));
+    await sendCached(res, `boxscore:${id}`, 10, async () =>
+      formatBoxscore(await espnGet(`${SITE_API}/summary`, { event: id }))
+    );
   } catch (error) {
     console.log(error.message);
-    if (error.response?.status === 404) {
+    if (error.status === 404) {
       res.status(404).json({ error: "Game not found" });
     } else {
       res.status(502).json({ error: "Unable to load boxscore" });

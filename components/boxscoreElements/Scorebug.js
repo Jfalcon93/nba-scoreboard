@@ -1,18 +1,24 @@
 import Image from "next/image";
 import LiveBadge from "../LiveBadge";
+import TeamLink from "../TeamLink";
 import { liveStatus } from "../../utils/utils";
 
 const ScoreTeam = ({ team }) => {
   return (
     <div className="flex flex-col items-center gap-1.5 min-w-0 text-center">
-      <Image
-        src={team.logo}
-        width={72}
-        height={72}
-        alt=""
-        className="w-12 h-12 sm:w-[72px] sm:h-[72px]"
-      />
-      <span className="text-base sm:text-[22px] font-semibold">{team.name}</span>
+      <TeamLink
+        teamId={team.teamId}
+        className="flex flex-col items-center gap-1.5 max-w-full"
+      >
+        <Image
+          src={team.logo}
+          width={72}
+          height={72}
+          alt=""
+          className="w-12 h-12 sm:w-[72px] sm:h-[72px]"
+        />
+        <span className="text-base sm:text-[22px] font-semibold">{team.name}</span>
+      </TeamLink>
       <span className="text-[13px] text-zinc-400">
         {team.location} · {team.record}
       </span>

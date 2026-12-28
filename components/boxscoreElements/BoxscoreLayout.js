@@ -11,7 +11,7 @@ const BoxscoreLayout = ({ game }) => {
     game.gameDate,
     game.venue,
     ...game.nationalTv,
-    gameStatus !== 3 ? "updates every 30 seconds" : null,
+    gameStatus === 2 ? "updates every 30 seconds" : null,
   ].filter(Boolean);
 
   return (

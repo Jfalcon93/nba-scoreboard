@@ -1,11 +1,11 @@
-import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import Navbar from "../components/Navbar";
+import PageLayout from "../components/PageLayout";
 import SectionHeading from "../components/SectionHeading";
 import { LiveDot } from "../components/LiveBadge";
 import DateNav from "../components/gameElements/DateNav";
 import GameRow from "../components/gameElements/GameRow";
+import { gamesRefreshDelay } from "../utils/refresh";
 import useAutoRefresh from "../utils/useAutoRefresh";
 
 const GROUPS = [
@@ -14,8 +14,7 @@ const GROUPS = [
   { status: 3, title: "Final" },
 ];
 
-// Keep refreshing until every game on the day is final
-const keepRefreshing = (data) => data.games.some((g) => g.gameStatus !== 3);
+const getDelay = (data) => gamesRefreshDelay(data.games);
 
 export default function Home() {
   const router = useRouter();
@@ -24,7 +23,7 @@ export default function Home() {
   const url = router.isReady
     ? `/api/games${date ? `?date=${encodeURIComponent(date)}` : ""}`
     : null;
-  const { data, loading } = useAutoRefresh(url, keepRefreshing);
+  const { data, loading } = useAutoRefresh(url, getDelay);
 
   // Show the requested day right away, before its games load
   const shownDate = /^\d{8}$/.test(date ?? "")
@@ -66,34 +65,26 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen font-sans text-white bg-black">
-      <Head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>NBA Games</title>
-      </Head>
-      <div className="max-w-[1040px] mx-auto px-4 sm:px-8 lg:px-12 pb-24">
-        <Navbar />
-        <header className="flex flex-wrap justify-between items-end gap-4 mt-12">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-[32px] font-medium tracking-tight">NBA Scores</h1>
-            <DateNav date={shownDate} isToday={!date} onChange={changeDate} />
-          </div>
-          <Link
-            href="/standings"
-            className="inline-flex items-center min-h-[44px] text-[15px] text-blue-400 transition duration-300 ease-in-out hover:text-white"
-          >
-            [ standings ]
-          </Link>
-        </header>
-        {liveCount > 0 && (
-          <p className="flex items-center gap-2 mt-2 text-[13px] text-zinc-400">
-            <LiveDot />
-            {liveCount} live · scores update every 30 seconds
-          </p>
-        )}
-        {content}
-      </div>
-    </div>
+    <PageLayout>
+      <header className="flex flex-wrap justify-between items-end gap-4 mt-12">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[32px] font-medium tracking-tight">NBA Scores</h1>
+          <DateNav date={shownDate} isToday={!date} onChange={changeDate} />
+        </div>
+        <Link
+          href="/standings"
+          className="inline-flex items-center min-h-[44px] text-[15px] text-blue-400 transition duration-300 ease-in-out hover:text-white"
+        >
+          [ standings ]
+        </Link>
+      </header>
+      {liveCount > 0 && (
+        <p className="flex items-center gap-2 mt-2 text-[13px] text-zinc-400">
+          <LiveDot />
+          {liveCount} live · scores update every 30 seconds
+        </p>
+      )}
+      {content}
+    </PageLayout>
   );
 }

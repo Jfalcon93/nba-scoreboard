@@ -3,4 +3,7 @@ module.exports = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "a.espncdn.com" }],
   },
+  experimental: {
+    agentUpgrade: "security",
+  },
 };

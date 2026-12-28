@@ -1,10 +1,5 @@
-import axios from "axios";
+import { CORE_API, SITE_API, espnGet } from "../../../../utils/espnApi";
 import { teamRoute } from "../../../../utils/teamRoute";
-
-const TEAMS_URL =
-  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams";
-const SEASONS_URL =
-  "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons";
 
 // ESPN's category name -> the title the page uses
 const CATEGORIES = [
@@ -25,19 +20,18 @@ const getAthleteId = (leader) =>
 // Regular season leaders. ESPN has none (404) until the first game is played.
 const loadCategories = async (id, year) => {
   try {
-    const response = await axios.get(
-      `${SEASONS_URL}/${year}/types/2/teams/${id}/leaders`
+    const data = await espnGet(
+      `${CORE_API}/seasons/${year}/types/2/teams/${id}/leaders`
     );
-    return response.data.categories;
+    return data.categories;
   } catch (error) {
-    if (error.response?.status === 404) return [];
+    if (error.status === 404) return [];
     throw error;
   }
 };
 
-export default teamRoute("leaders", async (id) => {
-  const roster = await axios.get(`${TEAMS_URL}/${id}/roster`);
-  const { athletes, season } = roster.data;
+export default teamRoute("leaders", 300, async (id) => {
+  const { athletes, season } = await espnGet(`${SITE_API}/teams/${id}/roster`);
   const players = new Map(athletes.map((a) => [a.id, a]));
   const categories = await loadCategories(id, season.year);
 

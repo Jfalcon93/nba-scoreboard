@@ -1,13 +1,12 @@
-import axios from "axios";
+import { sendCached } from "../../utils/cache";
 import {
   getGameStatus,
   getStatusText,
   getClock,
   getLogo,
+  getStartTime,
 } from "../../utils/espn";
-
-const SCOREBOARD_URL =
-  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
+import { SITE_API, espnGet } from "../../utils/espnApi";
 
 const formatTeam = (competitor) => ({
   teamId: competitor.team.id,
@@ -27,6 +26,7 @@ const formatGame = (event) => {
     gameId: event.id,
     gameStatus: getGameStatus(event.status),
     gameStatusText: getStatusText(event.status, event.date),
+    startTime: getStartTime(event.status, event.date),
     period: event.status.period,
     clock: getClock(event.status),
     nationalTv: (competition.broadcasts ?? [])
@@ -48,13 +48,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "date must be YYYYMMDD" });
   }
   try {
-    const response = await axios.get(SCOREBOARD_URL, {
-      params: date ? { dates: date } : {},
-    });
-    res.status(200).json({
-      // ESPN only reports the day when we didn't ask for one
-      date: date ? toIsoDate(date) : response.data.day.date,
-      games: response.data.events.map(formatGame),
+    await sendCached(res, `games:${date ?? "today"}`, 10, async () => {
+      const data = await espnGet(
+        `${SITE_API}/scoreboard`,
+        date ? { dates: date } : {}
+      );
+      return {
+        // ESPN only reports the day when we didn't ask for one
+        date: date ? toIsoDate(date) : data.day.date,
+        games: data.events.map(formatGame),
+      };
     });
   } catch (error) {
     console.log(error.message);

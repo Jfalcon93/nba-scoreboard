@@ -5,22 +5,18 @@ import TeamLeaders from "./TeamLeaders";
 import TeamInjuries from "./TeamInjuries";
 import TeamRankings from "./TeamRankings";
 import GamesTable from "./GamesTable";
+import { gamesRefreshDelay, refreshOnReturn } from "../../utils/refresh";
 import useAutoRefresh from "../../utils/useAutoRefresh";
 
-// Season numbers only move when a game ends, so load once and catch up when
-// the tab is opened again
-const loadOnce = () => false;
-
-// A live game's clock is worth keeping current
-const hasLiveGame = (data) => data.upcoming.some((g) => g.gameStatus === 2);
+const getScheduleDelay = (data) => gamesRefreshDelay(data.upcoming);
 
 const TeamLayout = ({ teamId }) => {
   const url = `/api/team/${teamId}`;
-  const team = useAutoRefresh(url, loadOnce);
-  const leaders = useAutoRefresh(`${url}/leaders`, loadOnce);
-  const injuries = useAutoRefresh(`${url}/injuries`, loadOnce);
-  const rankings = useAutoRefresh(`${url}/rankings`, loadOnce);
-  const schedule = useAutoRefresh(`${url}/schedule`, hasLiveGame);
+  const team = useAutoRefresh(url, refreshOnReturn);
+  const leaders = useAutoRefresh(`${url}/leaders`, refreshOnReturn);
+  const injuries = useAutoRefresh(`${url}/injuries`, refreshOnReturn);
+  const rankings = useAutoRefresh(`${url}/rankings`, refreshOnReturn);
+  const schedule = useAutoRefresh(`${url}/schedule`, getScheduleDelay);
 
   const cupFinal = schedule.data?.results.find((g) => g.isCupFinal);
 

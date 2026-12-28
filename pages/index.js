@@ -6,6 +6,7 @@ import SectionHeading from "../components/SectionHeading";
 import { LiveDot } from "../components/LiveBadge";
 import DateNav from "../components/gameElements/DateNav";
 import GameRow from "../components/gameElements/GameRow";
+import { gamesRefreshDelay } from "../utils/refresh";
 import useAutoRefresh from "../utils/useAutoRefresh";
 
 const GROUPS = [
@@ -14,8 +15,7 @@ const GROUPS = [
   { status: 3, title: "Final" },
 ];
 
-// Keep refreshing until every game on the day is final
-const keepRefreshing = (data) => data.games.some((g) => g.gameStatus !== 3);
+const getDelay = (data) => gamesRefreshDelay(data.games);
 
 export default function Home() {
   const router = useRouter();
@@ -24,7 +24,7 @@ export default function Home() {
   const url = router.isReady
     ? `/api/games${date ? `?date=${encodeURIComponent(date)}` : ""}`
     : null;
-  const { data, loading } = useAutoRefresh(url, keepRefreshing);
+  const { data, loading } = useAutoRefresh(url, getDelay);
 
   // Show the requested day right away, before its games load
   const shownDate = /^\d{8}$/.test(date ?? "")

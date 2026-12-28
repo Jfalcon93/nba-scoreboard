@@ -1,14 +1,12 @@
-import axios from "axios";
 import {
   getGameStatus,
   getStatusText,
   getClock,
   getLogo,
+  getStartTime,
 } from "../../../../utils/espn";
+import { SITE_API, espnGet } from "../../../../utils/espnApi";
 import { teamRoute } from "../../../../utils/teamRoute";
-
-const TEAMS_URL =
-  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams";
 
 // ESPN splits a season's schedule: regular season, play-in, playoffs
 const SEASON_TYPES = [2, 5, 3];
@@ -35,6 +33,7 @@ const formatGame = (event, id) => {
       isPre && competition.timeValid === false
         ? "TBD"
         : getStatusText(status, event.date),
+    startTime: getStartTime(status, event.date),
     period: status.period,
     clock: getClock(status),
     date: formatDate(event.date),
@@ -66,14 +65,14 @@ const isStale = (event) => {
   );
 };
 
-export default teamRoute("schedule", async (id) => {
+export default teamRoute("schedule", 15, async (id) => {
   const responses = await Promise.all(
     SEASON_TYPES.map((seasontype) =>
-      axios.get(`${TEAMS_URL}/${id}/schedule`, { params: { seasontype } })
+      espnGet(`${SITE_API}/teams/${id}/schedule`, { seasontype })
     )
   );
   const games = responses
-    .flatMap((r) => r.data.events ?? [])
+    .flatMap((r) => r.events ?? [])
     .filter((event) => !isStale(event))
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .map((event) => formatGame(event, id));

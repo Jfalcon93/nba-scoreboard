@@ -1,28 +1,41 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { fetchJson } from "./fetchJson";
+import { REFRESH_INTERVAL } from "./refresh";
 
-const REFRESH_INTERVAL = 30 * 1000;
+// Data older than this is refreshed when the tab is reopened
+const STALE_AFTER = 5 * 60 * 1000;
+// Don't set timers for games further off than this
+const MAX_WAIT = 12 * 60 * 60 * 1000;
 
-// Fetches url, then refetches every 30s while keepRefreshing(data) is true.
+// Fetches url, then refetches after getDelay(data) ms (see refresh.js).
 // Refreshes pause while the tab is hidden and catch up when it's visible
 // again. A failed refresh keeps the last data; a 4xx stops retrying.
-// keepRefreshing must be a stable (module-level) function.
-export default function useAutoRefresh(url, keepRefreshing) {
+// getDelay must be a stable (module-level) function.
+export default function useAutoRefresh(url, getDelay) {
   const [result, setResult] = useState({ url: null, data: null, error: null });
 
   useEffect(() => {
     if (!url) return;
     let timer;
     let cancelled = false;
+    let inFlight = false;
+    let loadedAt = 0;
+    let delay = 0;
+
+    const schedule = () => {
+      clearTimeout(timer);
+      if (document.hidden || delay === null || delay > MAX_WAIT) return;
+      timer = setTimeout(load, loadedAt + delay - Date.now());
+    };
 
     const load = async () => {
-      clearTimeout(timer);
-      let again = true;
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const response = await axios.get(url);
+        const data = await fetchJson(url);
         if (cancelled) return;
-        setResult({ url, data: response.data, error: null });
-        again = keepRefreshing(response.data);
+        setResult({ url, data, error: null });
+        delay = getDelay(data);
       } catch (error) {
         if (cancelled) return;
         setResult((prev) => ({
@@ -30,15 +43,22 @@ export default function useAutoRefresh(url, keepRefreshing) {
           data: prev.url === url ? prev.data : null,
           error,
         }));
-        again = !(error.response?.status < 500);
+        delay = error.status < 500 ? null : REFRESH_INTERVAL;
       }
-      if (again && !document.hidden) {
-        timer = setTimeout(load, REFRESH_INTERVAL);
-      }
+      inFlight = false;
+      loadedAt = Date.now();
+      schedule();
     };
 
     const onVisibilityChange = () => {
-      if (!document.hidden) load();
+      if (document.hidden) {
+        clearTimeout(timer);
+      } else if (!inFlight && delay !== null) {
+        // Load now if the data went stale while hidden, else resume waiting
+        const staleAfter = Math.min(delay, STALE_AFTER);
+        if (Date.now() - loadedAt >= staleAfter) load();
+        else schedule();
+      }
     };
 
     load();
@@ -48,7 +68,7 @@ export default function useAutoRefresh(url, keepRefreshing) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [url, keepRefreshing]);
+  }, [url, getDelay]);
 
   // Until the first response for this url arrives, report loading
   const current = result.url === url;

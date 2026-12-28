@@ -1,13 +1,9 @@
-import axios from "axios";
 import { getLogo } from "../../../../utils/espn";
+import { SITE_API, espnGet } from "../../../../utils/espnApi";
 import { teamRoute } from "../../../../utils/teamRoute";
 
-const TEAMS_URL =
-  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams";
-
-export default teamRoute("team", async (id) => {
-  const response = await axios.get(`${TEAMS_URL}/${id}`);
-  const { team } = response.data;
+export default teamRoute("team", 120, async (id) => {
+  const { team } = await espnGet(`${SITE_API}/teams/${id}`);
   // Records are missing until the season starts
   const record = (type) => team.record?.items?.find((r) => r.type === type);
   return {

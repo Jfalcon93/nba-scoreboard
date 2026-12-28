@@ -3,11 +3,8 @@ import Head from "next/head";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import StandingsTable from "../components/standings/StandingsTable";
+import { refreshOnReturn } from "../utils/refresh";
 import useAutoRefresh from "../utils/useAutoRefresh";
-
-// Standings only move when a game ends, so load once and catch up when the
-// tab is opened again
-const keepRefreshing = () => false;
 
 // Seeds 1-6 make the playoffs, 7-10 go to the play-in, the rest are out
 const conferenceGroups = (teams) => [
@@ -29,7 +26,7 @@ const Conference = ({ title, teams }) => {
 };
 
 const Standings = () => {
-  const { data, loading } = useAutoRefresh("/api/standings", keepRefreshing);
+  const { data, loading } = useAutoRefresh("/api/standings", refreshOnReturn);
   const [view, setView] = useState("conference");
 
   const toggleClass = (target) =>

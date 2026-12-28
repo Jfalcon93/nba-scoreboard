@@ -1,8 +1,6 @@
-import axios from "axios";
+import { cached } from "../../../../utils/cache";
+import { TEAM_STATS_API, espnGet } from "../../../../utils/espnApi";
 import { teamRoute } from "../../../../utils/teamRoute";
-
-const TEAM_STATS_URL =
-  "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byteam";
 
 const oneDecimal = (value) => value.toFixed(1);
 const percent = (value) => `${value.toFixed(1)}%`;
@@ -55,32 +53,48 @@ const createReader = (names, team) => {
   return { own: readFrom("Own"), opponent: readFrom("Opponent") };
 };
 
-export default teamRoute("rankings", async (id) => {
-  const response = await axios.get(TEAM_STATS_URL, {
-    params: { region: "us", lang: "en", seasontype: 2, limit: 50 },
+// Ranks every team at once: ESPN sends all 30 together, so one call covers
+// every team page
+const loadLeagueRankings = async () => {
+  const data = await espnGet(TEAM_STATS_API, {
+    region: "us",
+    lang: "en",
+    seasontype: 2,
+    limit: 50,
   });
-  const teams = response.data.teams ?? [];
-  const index = teams.findIndex((t) => t.team.id === id);
   // No stats until the season starts
-  if (index === -1) return { teamCount: 0, rankings: [] };
+  const teams = data.teams ?? [];
+  if (teams.length < 1) return {};
 
   // Categories are listed twice, once for opponents, and only the first has names
   const names = Object.fromEntries(
-    response.data.categories.filter((c) => c.names).map((c) => [c.name, c.names])
+    data.categories.filter((c) => c.names).map((c) => [c.name, c.names])
   );
   const readers = teams.map((team) => createReader(names, team));
+  const columns = STATS.map((stat) => ({
+    ...stat,
+    values: readers.map(({ own, opponent }) => stat.get(own, opponent)),
+  }));
 
   // ESPN leaves most of its own ranks blank, so rank every team here. 1st is
   // always best, and tied teams share a rank.
-  const rankings = STATS.map(
-    ({ label, get, lowerIsBetter, format = oneDecimal }) => {
-      const values = readers.map(({ own, opponent }) => get(own, opponent));
+  const rankTeam = (index) =>
+    columns.map(({ label, values, lowerIsBetter, format = oneDecimal }) => {
       const value = values[index];
       const better = values.filter((v) =>
         lowerIsBetter ? v < value : v > value
       );
       return { label, value: format(value), rank: better.length + 1 };
-    }
+    });
+  return Object.fromEntries(
+    teams.map((team, i) => [
+      team.team.id,
+      { teamCount: teams.length, rankings: rankTeam(i) },
+    ])
   );
-  return { teamCount: teams.length, rankings };
+};
+
+export default teamRoute("rankings", 60, async (id) => {
+  const league = await cached("league rankings", 240, loadLeagueRankings);
+  return league[id] ?? { teamCount: 0, rankings: [] };
 });

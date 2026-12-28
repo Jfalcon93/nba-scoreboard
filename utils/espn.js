@@ -9,6 +9,10 @@ export const getGameStatus = (status) => {
   return 1;
 };
 
+// When an upcoming game starts; null once it has started, or if it's postponed
+export const getStartTime = (status, date) =>
+  status.type.state === "pre" ? date : null;
+
 export const getStatusText = (status, date) => {
   if (status.type.state !== "pre") {
     return status.type.shortDetail;

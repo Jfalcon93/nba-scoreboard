@@ -1,22 +1,10 @@
 import { useState } from "react";
 import SectionHeading from "../SectionHeading";
+import TableGroupRow, { stickyCell } from "../TableGroupRow";
+import ToggleButton from "../ToggleButton";
 
 // ESPN column labels, in the order the table shows them
 const COLUMNS = ["MIN", "PTS", "REB", "AST", "FG", "3PT", "FT", "STL", "BLK", "TO", "PF", "+/-"];
-
-const stickyCell = "sticky left-0 bg-black";
-
-const GroupRow = ({ label }) => (
-  <tr>
-    <th
-      colSpan={COLUMNS.length + 1}
-      scope="colgroup"
-      className={`${stickyCell} pt-4 pb-1.5 text-left text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400`}
-    >
-      {label}
-    </th>
-  </tr>
-);
 
 const PlayerRow = ({ player }) => (
   <tr className="border-b border-zinc-900">
@@ -39,32 +27,23 @@ const PlayerStats = ({ vTeam, hTeam, players }) => {
   const team = selected === "away" ? vTeam : hTeam;
   const box = players[selected];
 
-  const toggleClass = (side) =>
-    `min-h-[44px] px-3 text-[15px] text-indigo-400 transition duration-300 ease-in-out hover:text-white ${
-      selected === side ? "underline decoration-2 underline-offset-4" : ""
-    }`;
-
   return (
     <div>
       <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
         <SectionHeading>Box score</SectionHeading>
         <div className="flex -mr-3">
-          <button
-            type="button"
-            aria-pressed={selected === "away"}
+          <ToggleButton
+            selected={selected === "away"}
             onClick={() => setSelected("away")}
-            className={toggleClass("away")}
           >
-            [ {vTeam.name} ]
-          </button>
-          <button
-            type="button"
-            aria-pressed={selected === "home"}
+            {vTeam.name}
+          </ToggleButton>
+          <ToggleButton
+            selected={selected === "home"}
             onClick={() => setSelected("home")}
-            className={toggleClass("home")}
           >
-            [ {hTeam.name} ]
-          </button>
+            {hTeam.name}
+          </ToggleButton>
         </div>
       </div>
       <div className="overflow-x-auto">
@@ -83,11 +62,13 @@ const PlayerStats = ({ vTeam, hTeam, players }) => {
             </tr>
           </thead>
           <tbody>
-            <GroupRow label="Starters" />
+            <TableGroupRow label="Starters" colSpan={COLUMNS.length + 1} />
             {box.starters.map((player) => (
               <PlayerRow key={player.id} player={player} />
             ))}
-            {box.bench.length > 0 && <GroupRow label="Bench" />}
+            {box.bench.length > 0 && (
+              <TableGroupRow label="Bench" colSpan={COLUMNS.length + 1} />
+            )}
             {box.bench.map((player) => (
               <PlayerRow key={player.id} player={player} />
             ))}

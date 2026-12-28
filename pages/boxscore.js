@@ -1,7 +1,5 @@
 import { useRouter } from "next/router";
-import Head from "next/head";
-import Link from "next/link";
-import Navbar from "../components/Navbar";
+import PageLayout from "../components/PageLayout";
 import BoxscoreLayout from "../components/boxscoreElements/BoxscoreLayout";
 import { gameRefreshDelay } from "../utils/refresh";
 import useAutoRefresh from "../utils/useAutoRefresh";
@@ -35,26 +33,12 @@ const Boxscore = () => {
 
   const title = data
     ? `${data.awayTeam.name} at ${data.homeTeam.name} | NBA Games`
-    : "NBA Games";
+    : undefined;
 
   return (
-    <div className="min-h-screen font-sans text-white bg-black">
-      <Head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{title}</title>
-      </Head>
-      <div className="max-w-[1040px] mx-auto px-4 sm:px-8 lg:px-12 pb-24">
-        <Navbar />
-        <Link
-          href="/"
-          className="inline-flex items-center min-h-[44px] mt-8 text-[15px] text-indigo-400 transition duration-300 ease-in-out hover:text-white"
-        >
-          [ ← scores ]
-        </Link>
-        {content}
-      </div>
-    </div>
+    <PageLayout title={title} back={{ href: "/", label: "scores" }}>
+      {content}
+    </PageLayout>
   );
 };
 

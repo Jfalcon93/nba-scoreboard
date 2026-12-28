@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Streak from "../Streak";
+import TableGroupRow, { stickyCell } from "../TableGroupRow";
 import TeamLink from "../TeamLink";
 
 const COLUMNS = ["W", "L", "PCT", "GB", "STRK", "L10", "HOME", "AWAY"];
@@ -7,20 +8,6 @@ const COLUMNS = ["W", "L", "PCT", "GB", "STRK", "L10", "HOME", "AWAY"];
 // Narrow enough that a phone shows everything through STRK without scrolling
 const columnWidth = (col) =>
   col === "W" || col === "L" ? "w-9 lg:w-16" : "w-12 lg:w-[72px]";
-
-const stickyCell = "sticky left-0 bg-black";
-
-const GroupRow = ({ label }) => (
-  <tr>
-    <th
-      colSpan={COLUMNS.length + 1}
-      scope="colgroup"
-      className={`${stickyCell} pt-4 pb-1.5 text-left text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400`}
-    >
-      {label}
-    </th>
-  </tr>
-);
 
 // `dim` fades teams outside the playoff picture, like the losing team of a
 // finished game on the scoreboard
@@ -99,7 +86,13 @@ const StandingsTable = ({ caption, groups }) => {
         </thead>
         <tbody>
           {groups.map((group, i) => [
-            group.label && <GroupRow key={i} label={group.label} />,
+            group.label && (
+              <TableGroupRow
+                key={i}
+                label={group.label}
+                colSpan={COLUMNS.length + 1}
+              />
+            ),
             ...group.teams.map((team) => (
               <TeamRow key={team.teamId} team={team} dim={group.dim} />
             )),
